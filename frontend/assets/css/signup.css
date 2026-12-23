@@ -41,8 +41,8 @@ body.auth.signup .card{animation:signup-rise 400ms cubic-bezier(.22,1,.36,1) 80m
 
 body.auth.signup main{gap:56px;padding:24px}
 body.auth.signup main>*{min-width:0}
-body.auth.signup .google-wrap{position:relative;height:48px;border-radius:var(--radius-control)}
-body.auth.signup #gSignInBtn{position:absolute;inset:0;opacity:0;cursor:pointer}
+body.auth.signup .google-wrap{position:relative;height:48px;border-radius:var(--radius-control);overflow:hidden;background:#ffffff;box-shadow:0 1px 2px rgba(31,27,22,.06);transition:box-shadow 160ms cubic-bezier(.22,1,.36,1)}
+body.auth.signup #gSignInBtn{position:absolute;inset:0}
 body.auth.signup .intro{padding:0;overflow:visible}
 body.auth.signup .intro:before,body.auth.signup .intro:after{display:none}
 body.auth.signup h1{font-size:40px;line-height:44px;font-weight:500;letter-spacing:-.02em;margin:0 0 24px;max-width:500px;color:#1f1b16}
@@ -150,13 +150,9 @@ body.auth.signup .separator{font-size:13px;color:#6f6a5f;margin:20px 0 16px}
 body.auth.signup .separator:before,body.auth.signup .separator:after{background:rgba(31,27,22,.10)}
 body.auth.signup .notice{border-radius:8px;padding:12px;font-size:13px;line-height:20px;margin-top:16px}
 body.auth.signup .google-unavailable{color:#6f6a5f;font-size:13px}
-body.auth.signup .google-custom{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;background:#ffffff;border:1px solid rgba(31,27,22,.16);border-radius:var(--radius-control);color:#1f1b16;font-size:14px;font-weight:500;box-shadow:0 1px 2px rgba(31,27,22,.06);transition:background-color 160ms cubic-bezier(.22,1,.36,1),border-color 160ms cubic-bezier(.22,1,.36,1),transform 160ms cubic-bezier(.22,1,.36,1),box-shadow 160ms cubic-bezier(.22,1,.36,1)}
-body.auth.signup .google-custom svg{width:18px;height:18px;flex:0 0 auto}
-body.auth.signup .google-wrap:hover .google-custom{background:#fdfbf7;border-color:rgba(31,27,22,.28);transform:translateY(-1px);box-shadow:0 4px 12px rgba(31,27,22,.10)}
-body.auth.signup .google-wrap:active .google-custom{transform:translateY(0) scale(.99);background:#f4f1ea}
-body.auth.signup .google-wrap:focus-within .google-custom{outline:2px solid #1557db;outline-offset:2px}
-body.auth.signup #gSignInBtn>div{width:100%!important;height:100%!important}
-body.auth.signup #gSignInBtn .nsm7Bb-HzV7m-LgbsSe{width:100%!important;max-width:none!important;height:100%!important}
+body.auth.signup .google-wrap:hover{box-shadow:0 4px 12px rgba(31,27,22,.10)}
+body.auth.signup .google-wrap:focus-within{outline:2px solid #1557db;outline-offset:2px}
+body.auth.signup #gSignInBtn>div,#gSignInBtn>div>div,#gSignInBtn [role="button"]{width:100%!important;max-width:none!important;height:100%!important}
 body.auth.signup #gSignInBtn .google-unavailable{position:absolute;inset:0;display:grid;place-items:center;margin:0}
 
 @media (prefers-reduced-motion:reduce){
