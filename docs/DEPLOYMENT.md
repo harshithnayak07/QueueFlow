@@ -12,7 +12,7 @@ Copy `.env.example` to `.env` for local development. In production, set variable
 | `DATABASE_URL` | `sqlite:///./queueflow.db` | Any SQLAlchemy URL. Use PostgreSQL for persistent production data. |
 | `SECRET_KEY` | `change-me-in-env` | Random value of at least 32 characters required when `ENV=prod`. |
 | `CORS_ORIGINS` | `http://127.0.0.1:8000,http://localhost:8000` | Comma-separated exact origins allowed in production. Must be non-empty. Dev mode allows any origin. |
-| `GOOGLE_CLIENT_ID` | Shipped public client ID | Public identifier used by backend token verification. The same ID is also hardcoded in `frontend/assets/js/login.js` and `signup.js`, so changing the OAuth client requires updating all three places. |
+| `GOOGLE_CLIENT_ID` | Shipped public client ID | Public identifier used by the auth pages and the backend token verifier. An empty value disables Google Sign-In. |
 | `UPLOAD_DIR` | `data/uploads` | Directory for uploaded queue images and videos. |
 | `MAX_VIDEO_MB` | `50` | Streamed upload limit for videos. |
 | `MAX_IMAGE_MB` | `10` | Streamed upload limit for images. |
@@ -39,7 +39,7 @@ With `ENV=prod`, the application refuses to start if `SECRET_KEY` is the default
 - Start command runs Uvicorn with one worker.
 - Health check path is `/health`.
 - `ENV=prod` and a generated `SECRET_KEY` are configured in the blueprint.
-- `CORS_ORIGINS` is set to `https://queueflow-ai.onrender.com` in the blueprint. If Render assigns a different hostname, update `CORS_ORIGINS` to that hostname and add it to the Google OAuth client's authorized origins. The live demo is currently served at `https://queueflow-ai-2fpm.onrender.com/`.
+- `CORS_ORIGINS` in the blueprint uses the live demo origin, `https://queueflow-ai-2fpm.onrender.com`. If Render assigns a different hostname, update `CORS_ORIGINS` and add the new origin to the Google OAuth client's Authorized JavaScript origins. Configure the client's public ID through `GOOGLE_CLIENT_ID` if it differs from the default.
 
 Deployment steps:
 

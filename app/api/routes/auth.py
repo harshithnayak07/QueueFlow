@@ -76,6 +76,11 @@ def verify_google_id_token(id_token_str: str) -> dict:
 
 @router.post("/google", response_model=TokenResponse)
 def login_with_google(data: GoogleLogin, db: Session = Depends(get_db)) -> TokenResponse:
+    if not settings.google_client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google sign-in is unavailable. You can continue with email.",
+        )
     try:
         claims = verify_google_id_token(data.id_token)
     except ValueError as exc:
@@ -140,6 +145,11 @@ def login_with_google(data: GoogleLogin, db: Session = Depends(get_db)) -> Token
         ) from exc
     db.refresh(owner)
     return TokenResponse(access_token=create_access_token(subject=str(owner.id)))
+
+
+@router.get("/google/config")
+def google_sign_in_config() -> dict[str, str | None]:
+    return {"client_id": settings.google_client_id or None}
 
 
 @router.get("/me", response_model=OwnerOut)

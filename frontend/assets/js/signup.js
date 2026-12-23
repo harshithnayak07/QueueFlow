@@ -8,9 +8,6 @@ const API_BASE = (localStorage.getItem('queueflow_api') ||
   (window.location.protocol.indexOf('http') === 0 ? window.location.origin : 'http://127.0.0.1:8000')
 ).replace(/\/$/, '');
 
-// Must match backend settings.google_client_id (public identifier).
-const GOOGLE_CLIENT_ID = '650223765036-q2s9vdbg607mett9ld348plp46s36p54.apps.googleusercontent.com';
-
 // Shared premium notifications (assets/js/notify.js): one component for
 // every page — variants, auto-dismiss, dedupe, reduced-motion + ARIA live.
 // (Position/styling now lives in main.css `.notify-*`, top-right desktop.)
@@ -121,95 +118,22 @@ document.getElementById('loginLink').addEventListener('click', (event) => {
   window.location.href = 'login.html';
 });
 
-function googleReady() {
+setupGoogleSignIn(API_BASE, async (accessToken) => {
   try {
-    return typeof google !== 'undefined' && !!(google.accounts && google.accounts.id);
-  } catch (_) {
-    return false;
-  }
-}
-
-// Initialize Google Identity Services when its script loads (needs internet).
-// Uses the official rendered button (FedCM-safe). No One Tap prompt() calls:
-// Chrome is removing the prompt status callbacks they depend on.
-window.addEventListener('load', () => {
-  try {
-    if (googleReady()) {
-      google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential, use_fedcm_for_prompt: true });
-      renderGoogleButton();
-    } else {
-      googleFallback();
-    }
-  } catch (_) { googleFallback(); }
-});
-
-function renderGoogleButton() {
-  const slot = document.getElementById('gSignInBtn');
-  if (!slot) return;
-  try {
-    google.accounts.id.renderButton(slot, {
-      theme: 'outline', size: 'large', shape: 'rectangular',
-      text: 'continue_with', width: slot.clientWidth || 400,
-    });
-  } catch (_) { googleFallback(); }
-}
-
-function googleFallback() {
-  const slot = document.getElementById('gSignInBtn');
-  if (slot && !slot.querySelector('iframe')) {
-    const custom = slot.parentElement && slot.parentElement.querySelector('.google-custom');
-    if (custom) custom.remove();
-    slot.innerHTML = '<p class="google-unavailable">Google sign-in needs internet. Email signup works without it.</p>';
-  }
-}
-
-async function finishGoogleSignin(idToken) {
-  const r = await fetch(`${API_BASE}/api/auth/google`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id_token: idToken }),
-  });
-  const data = await r.json().catch(() => null);
-  if (r.status === 409) {
-    // Owner decision: show the error and stop. No auto-redirect — the
-    // owner goes to the Login page themselves when ready.
-    showNotice('This email is already registered. Please log in.', true);
-    return;
-  }
-  if (r.status === 401) {
-    showNotice('Google sign-in failed: Google rejected this account. Try another account.', true);
-    return;
-  }
-  if (!r.ok) {
-      showNotice('Google sign-in failed. Try again.', true);
-    return;
-  }
-  // New Google accounts are created by the backend (find-or-create by email).
-  try {
-    const meRes = await fetch(`${API_BASE}/api/auth/me`, {
-      headers: { Authorization: `Bearer ${data.access_token}` },
+    const meRes = await fetch(API_BASE + '/api/auth/me', {
+      headers: { Authorization: 'Bearer ' + accessToken },
     });
     if (meRes.ok) {
       const me = await meRes.json();
       if (me.shop_name) localStorage.setItem('queueflow_shop', me.shop_name);
       if (me.email) localStorage.setItem('queueflow_email', me.email);
     }
-  } catch (_) { /* profile is a nice-to-have; sign-in already succeeded */ }
-  localStorage.setItem('queueflow_token', data.access_token);
-  showNotice('Account ready. Signed in with Google — opening your dashboard...');
-  setTimeout(() => { window.location.href = 'dashboard.html'; }, 1600);
-}
-
-async function onGoogleCredential(response) {
-  notice.classList.remove('show', 'error');
-  try {
-    await finishGoogleSignin(response.credential);
-  } catch (err) {
-    showNotice('We couldn’t connect. Check your internet connection and try again.', true);
-  }
-}
-
-/* Google sign-in runs through the GIS-rendered button above (FedCM-safe). */
+  } catch (_) { /* The session is usable without a cached profile. */ }
+  sessionStorage.removeItem('queueflow_token');
+  localStorage.setItem('queueflow_token', accessToken);
+  showNotice('Signed in with Google. Opening your dashboard…');
+  setTimeout(() => { window.location.href = 'dashboard.html'; }, 700);
+}, (error) => showNotice(error, true));
 
 // Button ripple: a soft circle expanding from the pointer on press,
 // removed after the animation. Decorative only.

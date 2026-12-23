@@ -11,9 +11,6 @@ const API_BASE = (localStorage.getItem('queueflow_api') ||
   (window.location.protocol.indexOf('http') === 0 ? window.location.origin : 'http://127.0.0.1:8000')
 ).replace(/\/$/, '');
 
-// Must match backend settings.google_client_id (public identifier).
-const GOOGLE_CLIENT_ID = '650223765036-q2s9vdbg607mett9ld348plp46s36p54.apps.googleusercontent.com';
-
 function showMessage(msg, isError) {
   message.textContent = msg;
   message.classList.toggle('show', true);
@@ -116,76 +113,7 @@ async function completeLogin(accessToken, emailHint) {
   setTimeout(() => { window.location.href = 'dashboard.html'; }, 700);
 }
 
-function googleReady() {
-  try {
-    return typeof google !== 'undefined' && !!(google.accounts && google.accounts.id);
-  } catch (_) {
-    return false;
-  }
-}
-
-// Initialize Google Identity Services when its script loads (needs internet).
-// Uses the official rendered button (FedCM-safe). No One Tap prompt() calls:
-// Chrome is removing the prompt status callbacks they depend on.
-window.addEventListener('load', () => {
-  try {
-    if (googleReady()) {
-      google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential, use_fedcm_for_prompt: true });
-      renderGoogleButton();
-    } else {
-      googleFallback();
-    }
-  } catch (_) { googleFallback(); }
-});
-
-function renderGoogleButton() {
-  const slot = document.getElementById('gSignInBtn');
-  if (!slot) return;
-  try {
-    google.accounts.id.renderButton(slot, {
-      theme: 'outline', size: 'large', shape: 'rectangular',
-      text: 'continue_with', width: slot.clientWidth || 400,
-    });
-  } catch (_) { googleFallback(); }
-}
-
-function googleFallback() {
-  const slot = document.getElementById('gSignInBtn');
-  if (slot && !slot.querySelector('iframe')) {
-    const custom = slot.parentElement && slot.parentElement.querySelector('.google-custom');
-    if (custom) custom.remove();
-    slot.innerHTML = '<p class="google-unavailable">Google sign-in needs internet. Email login works without it.</p>';
-  }
-}
-
-async function onGoogleCredential(response) {
-  message.classList.remove('show', 'error');
-  try {
-    const r = await fetch(`${API_BASE}/api/auth/google`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id_token: response.credential }),
-    });
-    const data = await r.json().catch(() => null);
-    if (r.status === 409) {
-      showMessage('An account with this email already exists. Please log in instead.', true);
-      return;
-    }
-    if (r.status === 401) {
-      showMessage('Google sign-in failed: Google rejected this account. Try another account.', true);
-      return;
-    }
-    if (!r.ok) {
-      showMessage('Google sign-in failed. Try again.', true);
-      return;
-    }
-    await completeLogin(data.access_token, null);
-  } catch (err) {
-    showMessage('We couldn’t connect. Check your internet connection and try again.', true);
-  }
-}
-
-/* Google sign-in runs through the GIS-rendered button above (FedCM-safe). */
+setupGoogleSignIn(API_BASE, completeLogin, (error) => showMessage(error, true));
 
 // Button ripple: a soft circle expanding from the pointer on press,
 // removed after the animation. Decorative only.

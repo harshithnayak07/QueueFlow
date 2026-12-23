@@ -13,6 +13,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 import app.api.routes.auth as auth_routes
+from app.core.config import Settings
 from app.database.base import Base
 from app.database.session import get_db
 from app.main import app
@@ -57,6 +58,29 @@ def _fake_claims(email="guser@gmail.com", name="G User", verified=True,
                  sub="google-sub-123"):
     return {"email": email, "email_verified": verified, "name": name,
             "sub": sub}
+
+
+def test_google_config_matches_verification_audience(client, monkeypatch):
+    client_id = "demo.apps.googleusercontent.com"
+    monkeypatch.setattr(auth_routes.settings, "google_client_id", client_id)
+    monkeypatch.setattr(
+        auth_routes.google_id_token, "verify_oauth2_token",
+        lambda token, request, audience: _fake_claims() if audience == client_id else {},
+    )
+
+    assert client.get("/api/auth/google/config").json() == {"client_id": client_id}
+    assert client.post("/api/auth/google", json={"id_token": "x"}).status_code == 200
+
+
+def test_google_disabled_without_client_id(client, monkeypatch):
+    monkeypatch.setattr(auth_routes, "settings", Settings(google_client_id=" "))
+    monkeypatch.setattr(
+        auth_routes, "verify_google_id_token",
+        lambda token: pytest.fail("Verification requires a configured Google client ID"),
+    )
+
+    assert client.get("/api/auth/google/config").json() == {"client_id": None}
+    assert client.post("/api/auth/google", json={"id_token": "x"}).status_code == 503
 
 
 def test_google_login_creates_owner_on_first_sign_in(client, db_session, monkeypatch):

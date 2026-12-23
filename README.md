@@ -82,7 +82,7 @@ Settings are read from `.env` or process environment variables.
 | `JWT_ALGORITHM` | `HS256` | JWT signing algorithm. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `720` | Owner session lifetime. |
 
-Google Sign-In additionally requires the site origin (`http://127.0.0.1:8000` locally or the deployed URL) to be listed under Authorized JavaScript origins for the Google OAuth client. The client ID is configured in `GOOGLE_CLIENT_ID` and also embedded in `frontend/assets/js/login.js` and `signup.js`; changing OAuth clients means updating all three. Email and password accounts work without Google Sign-In.
+Google Sign-In requires the site origin (`http://127.0.0.1:8000` locally or the deployed URL) to be listed under Authorized JavaScript origins for the Google OAuth client. Set `GOOGLE_CLIENT_ID` on the server to change OAuth clients. Both auth pages read the public client ID from `/api/auth/google/config`. Set it to an empty value to disable Google Sign-In. Email and password accounts also work independently.
 
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for production setup, Render notes, and operational limits.
 

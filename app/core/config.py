@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,11 +17,15 @@ class Settings(BaseSettings):
     # CORS origins for browser API calls. Production MUST set this to the
     # exact deployed origin(s); dev keeps "*" for file:// iteration.
     cors_origins: str = "http://127.0.0.1:8000,http://localhost:8000"
-    # Google Sign-In client ID. Public identifier (also embedded in login
-    # page JS), safe to commit. Override via GOOGLE_CLIENT_ID env if needed.
+    # Public Google Sign-In client ID, shared with the browser via the auth API.
     google_client_id: str = (
         "650223765036-q2s9vdbg607mett9ld348plp46s36p54.apps.googleusercontent.com"
     )
+
+    @field_validator("google_client_id")
+    @classmethod
+    def strip_google_client_id(cls, value: str) -> str:
+        return value.strip()
 
 
 settings = Settings()

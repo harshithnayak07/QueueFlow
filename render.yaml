@@ -28,7 +28,7 @@ services:
       - key: CORS_ORIGINS
         # Same-origin frontend needs no CORS; keep the deployed URL listed.
         # If Render assigns a different hostname, update this to match it.
-        value: https://queueflow-ai.onrender.com
+        value: https://queueflow-ai-2fpm.onrender.com
       # SQLite by default (ephemeral on Render: data resets on redeploy/
       # restart — fine for demo, NOT for real queues). For persistence add a
       # Render Postgres and set DATABASE_URL to its Internal Database URL

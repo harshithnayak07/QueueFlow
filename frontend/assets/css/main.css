@@ -8,7 +8,7 @@
 .forgot{text-decoration:none;white-space:nowrap}
 .arrow{width:17px;height:17px;vertical-align:middle;margin-left:8px}
 .separator{display:flex;align-items:center;gap:14px;color:#8a94a6;font-size:13px;margin:14px 0 12px}.separator:before,.separator:after{content:"";height:1px;background:#e0e6ef;flex:1}
-#gSignInBtn{display:grid;place-items:center;min-height:44px}.google-unavailable{font-size:13px;color:var(--muted);text-align:center;margin:8px 0 0}
+#gSignInBtn{display:grid;place-items:center}.google-status{font-size:13px;color:var(--muted);text-align:center;margin:8px 0 0}.google-status:empty{display:none}
 .bottom{text-align:center;color:#667085;font-size:13px;margin:14px 0 0}.bottom a{margin-left:8px;text-decoration:none;font-weight:600}
 .message{display:none;margin-top:8px;padding:8px 10px;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-size:12.5px;line-height:1.5}.message.show{display:block}.message.error{background:#fef3f2;color:#b42318}
 @media(max-width:560px){.top-link{font-size:12px}.top-link a{margin-left:4px}.card-brand{margin-bottom:14px}.card-brand .brand{font-size:21px}.options{font-size:12px}}
