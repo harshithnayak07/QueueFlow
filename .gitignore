@@ -21,5 +21,6 @@ runs/
 .DS_Store
 Thumbs.db
 
-# OpenCode share temp
+# Local tooling
 .opencode/
+.playwright-mcp/

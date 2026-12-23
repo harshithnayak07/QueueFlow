@@ -1,83 +1,207 @@
-# QueueFlow AI — AI-Powered Virtual Queue Management (MVP)
+# QueueFlow AI
 
-Responsive web app: recorded image/video crowd estimate (OpenCV + YOLOv8n) → owner-reviewed wait estimate → owner-controlled virtual token queue via link/QR → customer browser tracking page. No app install, no paid APIs, free/local-first.
+QueueFlow AI is a responsive virtual queue management web app for small businesses such as hospital departments and service counters. Owners upload a recorded image or video of a physical queue, review a computer-vision estimate of the crowd, and open a virtual queue that customers join through a link or QR code. Customers track their token in a browser without installing an app.
 
-> Full spec: `docs/project-context.md` · Agent memory: `AGENTS.md` · Progress: `docs/session-state.md`
+Live application: https://queueflow-ai-2fpm.onrender.com/
 
-## What it does
+The demo runs on Render's free tier, so the first request may be slow while the instance wakes, and vision analysis may be unavailable because of memory limits. See [Limitations](#limitations) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-1. Owner signs up / logs in (email + password, or Google Sign-In).
-2. Owner creates a queue session, uploads a queue **image or recorded video**.
-3. YOLOv8n estimates people → owner **reviews and confirms** the count (AI recommends, owner decides).
-4. Owner activates the virtual queue → customers join at `join.html?session=N` (or scan the QR) → get a token.
-5. Tokens **auto-advance**: each serving token completes after the configured average service time; customers track live status, ahead-count, wait, and return time.
-6. One phone number = one token per session; called tokens expire per the validity window.
+## Features
 
-## Setup (local)
+- Owner signup and login with email and password, optional Google Sign-In, bcrypt password hashing, and JWT bearer sessions.
+- Queue sessions with active counters, average service time, token validity window, and an owner-confirmed physical count.
+- Recorded image and video upload for queue analysis, with file type and streamed size validation.
+- Person detection with OpenCV and YOLOv8n. Video frames are sampled and combined with a median, so repeated frames do not inflate the estimate.
+- Owner review contract. Analysis stores an estimate and never changes the confirmed physical count until the owner applies a value.
+- Approximate wait estimates from queue size, active counters, average service time, and token order. Zero or missing counters produce no estimate.
+- Owner-controlled activation and deactivation of the virtual queue, with a join link and PNG QR code for each session.
+- Public token joining with unguessable tracking IDs (`secrets.token_urlsafe(32)`), capacity tied to the confirmed physical count, and one token per contact per session.
+- Backend-driven token progression. Waiting tokens advance through serving windows based on counters and average service time, called tokens expire after the validity window, and a 30-second sweeper reconciles overdue state.
+- Customer join and tracking pages with live status polling, people ahead, estimated wait, recommended return time, and in-app approaching-turn alerts while the page is open.
+- Responsive plain HTML, CSS, and JavaScript pages served by the same FastAPI process.
+
+## Tech Stack
+
+| Area | Choice |
+| --- | --- |
+| Backend | Python 3.10, FastAPI 0.143, Pydantic 2, SQLAlchemy 2, SQLite |
+| Authentication | bcrypt, PyJWT (HS256, 12-hour tokens), google-auth |
+| Computer vision | OpenCV (headless), Ultralytics YOLOv8n on CPU |
+| QR codes | qrcode |
+| Frontend | Plain HTML, CSS, and JavaScript with no build step |
+| Tests | pytest, FastAPI TestClient |
+| Deployment | Render blueprint (`render.yaml`), `.python-version` |
+
+Pinned dependencies are listed in [requirements.txt](requirements.txt).
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.10, matching `.python-version`.
+- `pip` and `venv` from the standard library.
+- Internet access on the first vision analysis to download `yolov8n.pt` (about 6 MB).
+- Enough disk space for dependencies. Installing `requirements.txt` pulls PyTorch for YOLO and is a large download.
+
+### Installation
+
+Windows PowerShell:
 
 ```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-copy .env.example .env        # edit SECRET_KEY for anything beyond local dev
-.\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+copy .env.example .env
 ```
 
-Open `http://127.0.0.1:8000/` (signup), `/login.html`, `/dashboard.html`.
-First run downloads `yolov8n.pt` (~6 MB, gitignored) automatically.
+macOS or Linux:
 
-Run tests: `.\venv\Scripts\python.exe -m pytest -q` (127 passed, 1 skipped).
+```bash
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
 
-## Configuration (`.env`)
+The defaults in `.env.example` work locally. Set a random `SECRET_KEY` before sharing an instance or deploying.
 
-| Key | Default | Notes |
-|---|---|---|
-| `SECRET_KEY` | `change-me-in-env` | **Must be random ≥32 chars in prod** — server refuses to boot with `ENV=prod` otherwise |
-| `ENV` | `dev` | `prod` enforces secret + CORS allowlist |
-| `CORS_ORIGINS` | local origins / `*` in dev | Exact deployed origin(s) in prod |
-| `DATABASE_URL` | `sqlite:///./queueflow.db` | Any SQLAlchemy URL (e.g. PostgreSQL) for prod |
-| `GOOGLE_CLIENT_ID` | shipped default | Public identifier; add your origin to its Authorized JavaScript origins in Google Cloud Console |
-| `UPLOAD_DIR` / `MAX_VIDEO_MB` / `MAX_IMAGE_MB` | `data/uploads` / 50 / 10 | Upload caps enforced while streaming |
+### Configuration
 
-## Deploying (production checklist)
+Settings are read from `.env` or process environment variables.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ENV` | `dev` | `prod` enables startup checks and the CORS allowlist. |
+| `DATABASE_URL` | `sqlite:///./queueflow.db` | SQLAlchemy database URL. |
+| `SECRET_KEY` | `change-me-in-env` | JWT signing key. Production requires at least 32 characters. |
+| `CORS_ORIGINS` | `http://127.0.0.1:8000,http://localhost:8000` | Comma-separated origins allowed in production. Dev mode allows any origin. |
+| `GOOGLE_CLIENT_ID` | Shipped public client ID | Google OAuth client ID used by the backend and pages. |
+| `UPLOAD_DIR` | `data/uploads` | Local storage for uploaded queue media. |
+| `MAX_VIDEO_MB` | `50` | Video upload limit. |
+| `MAX_IMAGE_MB` | `10` | Image upload limit. |
+| `JWT_ALGORITHM` | `HS256` | JWT signing algorithm. |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `720` | Owner session lifetime. |
+
+Google Sign-In additionally requires the site origin (`http://127.0.0.1:8000` locally or the deployed URL) to be listed under Authorized JavaScript origins for the Google OAuth client. The client ID is configured in `GOOGLE_CLIENT_ID` and also embedded in `frontend/assets/js/login.js` and `signup.js`; changing OAuth clients means updating all three. Email and password accounts work without Google Sign-In.
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for production setup, Render notes, and operational limits.
+
+### Running locally
+
+With the virtual environment activated:
 
 ```powershell
-# prod example (single worker — see note below)
-$env:ENV="prod"; $env:SECRET_KEY="<random 32+ chars>"; $env:CORS_ORIGINS="https://queue.example.com"
-.\venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-### Deploy to Render (free blueprint included)
+If the environment is not activated on Windows, run `.\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload` instead.
 
-`render.yaml` + `.python-version` are committed. In the Render Dashboard:
-**New → Blueprint → select harshithnayak07/QueueFlow → Apply.**
-`SECRET_KEY` auto-generates; health check is `/health`.
+Open `http://127.0.0.1:8000/health` to confirm the API is up. FastAPI also serves the frontend from the same origin:
 
-- **Free tier reality check:** 512 MB RAM runs auth/queue/tokens/tracking, but YOLO analysis loads torch and will likely OOM-crash the worker. Upgrade the service to a 2 GB plan if you need Analyze online, or accept 503s there.
-- Free services **sleep after 15 min idle** (~1 min wake-up) and **restart anytime**; SQLite data resets on redeploy/restart — fine for demo, not for real queues. Add Render Postgres + set `DATABASE_URL` for persistence.
-- After deploy, add your `https://<you>.onrender.com` origin to the Google Client ID's Authorized JavaScript origins (else the Google button is blocked), and update `CORS_ORIGINS` if the hostname differs.
-- First visit: sign up the owner at `/` — `yolov8n.pt` downloads itself on first analysis.
+- `/` signup page for owners
+- `/login.html` owner login
+- `/dashboard.html` owner dashboard
+- `/join.html?session=<session_id>` customer join page
+- `/status.html?t=<tracking_id>` customer tracking page
 
-- **Run one worker** (`--workers 1`): join-capacity locks and the progression sweeper are single-process. Multi-worker needs a DB-level guard (documented in code).
-- **Database**: SQLite is fine for local/small use; point `DATABASE_URL` at PostgreSQL for real traffic. No Alembic yet — schema evolves via `ensure_schema_updates()`; adopt real migrations before commercial hosting.
-- **Behind HTTPS + reverse proxy** in production; never expose `--reload`.
-- **YOLO license**: Ultralytics YOLOv8 is AGPL-3.0 — fine for local/internal MVP use, re-check before commercial hosting.
-- **Google Sign-In**: add the deployed origin to the Client ID's Authorized JavaScript origins, or Google blocks the button (401/origin error is Google-side).
-- **First-run**: hit `/health`, create an owner, confirm `yolov8n.pt` downloaded (watch server log once).
+The first image or video analysis downloads `yolov8n.pt` into the working directory. If OpenCV or Ultralytics is unavailable, the analysis endpoint returns `503` and the dashboard displays the error.
 
-## Security posture (audited)
+## Usage
 
-- bcrypt password hashing (72-byte limit enforced at schema); JWT HS256, 12h expiry, no sensitive data in payloads.
-- All owner routes require JWT + per-session ownership check (foreign/missing → bare 404, no existence leak).
-- Customer tracking uses unguessable `token_urlsafe(32)` IDs; public APIs never expose contacts, passwords, internal IDs, or other customers' tokens.
-- Uploads validated by extension + streamed size cap, stored under server-generated names outside git.
-- One token per phone number (canonicalized) enforced app-wide + DB unique index; capacity-gated joins under per-session locks.
-- Secrets via env only (`.env` gitignored); committed `.env.example` documents everything.
-- Known local-MVP trade-offs (documented, not hidden): CORS-`*` in dev only, sequential session IDs enumerable, SQLite, CPU-only YOLO, no rate limiting yet.
+### Owner flow
 
-## Known limitations
+1. Create an owner account at `/` or sign in at `/login.html`.
+2. The dashboard opens the latest open session or creates one. Use **Upload Queue**, choose an image or recorded video, and click **Analyze Queue**.
+3. Review the estimated count and apply a confirmed physical count and average minutes per customer. The confirmed count controls join capacity and the dashboard wait estimate.
+4. Click **Activate Queue** to enable customer joins. The QR card shows the session join link and a QR PNG. **Deactivate** stops new joins, keeps the session open, and lets existing tokens continue tracking.
+5. Watch session metrics, token flow, and the 15-second dashboard refresh. Queue progression runs on the backend without manual token clicks.
 
-- Owner token Call/Serve/Cancel buttons were removed from the dashboard per owner decision — queue advancement is currently automatic only (manual override API still exists).
-- Customer name is UI-only (no DB column); token validity display text follows the per-token value.
-- Background alerts only work while a customer page is open (no push/SMS).
-- See `docs/session-state.md` for the full decision log.
+The dashboard Apply row exposes the confirmed count and average service time. `active_counters` (default `1`) and `validity_minutes` (default `30`) can be changed through `PATCH /api/queue-sessions/{session_id}/settings`.
+
+### Customer flow
+
+1. Scan the QR code or open `/join.html?session=<session_id>`.
+2. Enter a name and a 10-digit Indian mobile number, then request a token.
+3. The page shows the token number, people ahead, and approximate wait, and stores the tracking ID for the live status page. Continue to `/status.html?t=<tracking_id>`, which polls every 10 seconds and shows status, wait, recommended return time, and validity.
+4. The page shows an in-app alert when the token is called or close to its turn while the page remains open. Called tokens expire after the validity window.
+5. A contact can hold one token per session. Duplicate joins for the same phone or email are rejected with the existing token number, even after that token has been served.
+
+### Main API routes
+
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google` | Public | Create or authenticate an owner and return a JWT. |
+| `GET /api/auth/me` | Owner | Current owner profile. |
+| `POST /api/queue-sessions`, `GET /api/queue-sessions` | Owner | Create or list owned sessions. |
+| `GET /api/queue-sessions/{id}/status`, `PATCH /api/queue-sessions/{id}/settings` | Owner | Read live session status or update settings. |
+| `POST /api/queue-sessions/{id}/activate-virtual-queue`, `POST /api/queue-sessions/{id}/deactivate-virtual-queue` | Owner | Enable or stop customer joins. |
+| `POST /api/queue-sessions/{id}/analyze-video`, `POST /api/queue-sessions/{id}/analyze-image` | Owner | Upload media and receive an estimated count for review. |
+| `GET /api/queue-sessions/{id}/qr`, `GET /api/queue-sessions/{id}/tokens` | Owner | QR PNG for the join URL and owned token list. |
+| `PATCH /api/owner/tokens/{token_id}/status` | Owner | Manual token status transition. |
+| `POST /api/public/queue-sessions/{id}/tokens` | Public | Request a token for an active virtual queue. |
+| `GET /api/public/tokens/{tracking_id}` | Public | Track a token by its secret tracking ID. |
+
+Owner routes require a Bearer JWT and verify session ownership. Missing and foreign sessions return `404`.
+
+## Project Structure
+
+```text
+QueueFlow/
+├── app/
+│   ├── main.py                 # FastAPI app, sweeper lifespan, production checks, static mount
+│   ├── api/
+│   │   ├── deps.py             # JWT auth and session ownership guard
+│   │   └── routes/             # auth, queue_sessions, vision, public, owner_tokens
+│   ├── core/                   # settings, password hashing, JWT helpers
+│   ├── database/               # engine, sessions, schema update shim
+│   ├── models/                 # Owner, QueueSession, QueueSnapshot, Token
+│   ├── schemas/                # Pydantic request and response models
+│   └── services/               # vision, queue, and waiting-time logic
+├── frontend/
+│   ├── index.html              # owner signup
+│   ├── login.html              # owner login
+│   ├── dashboard.html          # owner dashboard
+│   ├── join.html               # customer join
+│   ├── status.html             # customer live tracking
+│   └── assets/                 # shared CSS, page scripts, notifications
+├── tests/                      # pytest suite
+├── docs/
+│   └── DEPLOYMENT.md           # deployment and operations notes
+├── .env.example
+├── .gitignore
+├── .python-version
+├── README.md
+├── render.yaml
+└── requirements.txt
+```
+
+## Testing
+
+Run the suite with the virtual environment active:
+
+```powershell
+python -m pytest -q
+```
+
+Or directly on Windows:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest -q
+```
+
+Current result on Python 3.10.10: **129 passed, 1 skipped**. The skipped test is `test_default_yolo_detector_missing_backend`, which only exercises the missing-Ultralytics path and is skipped when Ultralytics is installed. Vision tests inject stub detectors, so the suite runs without model downloads or network access. The suite prints dependency deprecation warnings and short dev-key warnings; none fail the tests.
+
+## Limitations
+
+- Vision results are estimates. Counts vary with camera angle, occlusion, lighting, and crowd density. YOLO cannot map a detected person to a customer token; the physical queue and virtual queue are coordinated through the owner-confirmed count and token order.
+- Analysis covers uploaded images and videos only. There is no live camera streaming, facial recognition, or automatic cutoff decision.
+- Waiting times are approximate, not guarantees. A session with zero active counters returns no estimate.
+- The owner dashboard does not currently render Call, Serve, or Cancel buttons. Tokens advance automatically through backend serving windows, and called tokens expire after the validity window. `PATCH /api/owner/tokens/{token_id}/status` remains available for manual status transitions.
+- The dashboard sets the confirmed count and average service time. Active counters default to `1` and validity defaults to `30` minutes; change them through the session settings API.
+- Approaching-turn alerts appear only while the customer page is open. There is no background push notification when the browser is closed, and no SMS or WhatsApp integration.
+- The join page asks for a name and a 10-digit Indian mobile number. The name is used for greeting only and is not stored; the mobile number is stored as the customer contact. Public APIs never expose contact details, internal IDs, passwords, or other customers' tokens.
+- Run one instance with one Uvicorn worker. Per-session join locks and the progression sweeper are in-process, so multiple workers or overlapping instances during a deploy are not coordinated and could race on capacity or token progression.
+- SQLite is the default database, session IDs are sequential, and schema changes rely on the startup `ensure_schema_updates()` shim rather than Alembic migrations. Move to PostgreSQL with real migrations before production traffic.
+- There is no rate limiting, and dev mode permits any CORS origin. Production refuses to boot without a strong `SECRET_KEY` and explicit `CORS_ORIGINS`.
+- YOLOv8n runs on CPU and downloads weights on first analysis. Ultralytics YOLOv8 is AGPL-3.0 licensed; review obligations before commercial hosting. Uploaded media is kept under `data/uploads` with no automatic retention cleanup.
+- On Render's free tier, 512 MB RAM is likely insufficient for PyTorch and YOLO analysis, services spin down after 15 minutes without inbound traffic, and local filesystem changes (including SQLite data and uploads) are lost on spin-down, restart, or redeploy. Free web services cannot attach persistent disks.
