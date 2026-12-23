@@ -152,10 +152,10 @@ body.auth.signup .notice{border-radius:8px;padding:12px;font-size:13px;line-heig
 body.auth.signup .google-unavailable{color:#6f6a5f;font-size:13px}
 body.auth.signup .google-wrap:hover{box-shadow:0 4px 12px rgba(31,27,22,.10)}
 body.auth.signup .google-wrap:focus-within{outline:2px solid #1557db;outline-offset:2px}
-body.auth.signup #gSignInBtn>div{width:100%!important;height:100%!important}
-body.auth.signup #gSignInBtn>div:has(>[role="button"]){height:100%!important}
-body.auth.signup #gSignInBtn [role="button"]{width:100%!important;max-width:none!important;height:100%!important}
-body.auth.signup #gSignInBtn iframe{width:100%!important;max-width:none!important;height:100%!important;margin:0!important}
+body.auth.signup #gSignInBtn>div{width:100%!important;height:48px!important}
+body.auth.signup #gSignInBtn>div:has(>[role="button"]){height:48px!important}
+body.auth.signup #gSignInBtn [role="button"]{width:100%!important;max-width:none!important;height:48px!important}
+body.auth.signup #gSignInBtn iframe{width:100%!important;max-width:none!important;height:48px!important;margin:0!important}
 body.auth.signup #gSignInBtn .google-unavailable{position:absolute;inset:0;display:grid;place-items:center;margin:0}
 
 @media (prefers-reduced-motion:reduce){
