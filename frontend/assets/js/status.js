@@ -41,7 +41,7 @@ function fmtReturnTime(iso) {
 // Whole minutes, minimum 1 for any positive wait: "5 minutes",
 // "2 minutes", "14 minutes". Null (uncomputable) stays "—".
 function fmtWholeMinutes(m) {
-  if (m == null) return '—';
+  if (m == null) return '';
   if (m <= 0) return '0 minutes';
   const n = Math.max(1, Math.ceil(m));
   return `${n} minute${n === 1 ? '' : 's'}`;
@@ -67,10 +67,10 @@ function renderLive(t) {
   }
 
   // Session-wide counts are not public (privacy) — mark unavailable, never guess.
-  document.getElementById('totalTokens').textContent = '—';
-  document.getElementById('currentlyWaiting').textContent = '—';
-  document.getElementById('servedToday').textContent = '—';
-  document.getElementById('servedSummary').textContent = '—';
+  document.getElementById('totalTokens').textContent = '';
+  document.getElementById('currentlyWaiting').textContent = '';
+  document.getElementById('servedToday').textContent = '';
+  document.getElementById('servedSummary').textContent = '';
 
   const pill = document.getElementById('statusPill');
   const message = document.getElementById('statusMessage');
@@ -112,7 +112,7 @@ function renderLive(t) {
   if (t.status === 'called' && !alertedCalled) {
     alertedCalled = true;
     popup('Your token was called — please head to the service counter now.', 'warning');
-    try { document.title = '🔔 Your turn! — QueueFlow AI'; } catch (_) { /* noop */ }
+    try { document.title = 'Your turn QueueFlow AI'; } catch (_) { /* noop */ }
   } else if (t.status === 'waiting' && t.people_ahead <= 2) {
     popup('Almost there — stay nearby, your turn is close.', 'info');
   }
@@ -141,6 +141,10 @@ function renderProgress(t) {
   if (t.status !== 'served' && t.status !== 'cancelled' && t.status !== 'expired') {
     html += '<div class="step"><span class="step-circle"></span><span class="step-name">Next</span></div>';
   }
+  const hasNext = t.status !== 'served' && t.status !== 'cancelled' && t.status !== 'expired';
+  const totalSteps = aheadDots + 1 + (hasNext ? 1 : 0);
+  const fill = totalSteps > 1 ? (aheadDots / (totalSteps - 1)) * 86 : 0;
+  track.style.setProperty('--fill', `${fill}%`);
   track.innerHTML = html;
 }
 
@@ -203,4 +207,24 @@ document.getElementById('topRefresh').addEventListener('click', () => fetchStatu
 fetchStatus(false).then(() => {
   stopPolling();
   pollTimer = setInterval(() => { fetchStatus(false); }, POLL_MS);
+});
+
+// Button ripple: a soft circle expanding from the pointer on press,
+// removed after the animation. Decorative only.
+document.querySelectorAll('.refresh-button,.icon-button').forEach((btn) => {
+  btn.addEventListener('pointerdown', (e) => {
+    if (btn.disabled) return;
+    const rect = btn.getBoundingClientRect();
+    const d = Math.max(rect.width, rect.height) * 1.1;
+    const x = e.clientX ? e.clientX - rect.left : rect.width / 2;
+    const y = e.clientY ? e.clientY - rect.top : rect.height / 2;
+    const rip = document.createElement('span');
+    rip.className = 'ripple';
+    rip.style.width = `${d}px`;
+    rip.style.height = `${d}px`;
+    rip.style.left = `${x - d / 2}px`;
+    rip.style.top = `${y - d / 2}px`;
+    btn.appendChild(rip);
+    setTimeout(() => rip.remove(), 600);
+  });
 });

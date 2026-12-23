@@ -1,0 +1,159 @@
+/* Unslop, production pass — Live tracking page only (body.track).
+   Loaded after main.css; scoped overrides only. Same system as auth,
+   join, and dashboard: warm ramp, Apple 12px control radius, token
+   number signature. No subtexts, no dots, no decorative icons. */
+body.track{
+  --blue:#1557db;
+  --blue-dark:#0f47b8;
+  --ink:#1f1b16;
+  --muted:#6f6a5f;
+  --line:rgba(31,27,22,.10);
+  --radius-control:12px;
+  background:#f7f4ee;
+  color:#1f1b16;
+}
+body.track ::selection{background:rgba(21,87,219,.18)}
+body.track a:focus-visible,body.track button:focus-visible{outline:2px solid #1557db;outline-offset:2px}
+body.track svg *{stroke-width:1.5}
+
+@keyframes track-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes btn-ripple{to{transform:scale(2.4);opacity:0}}
+@keyframes btn-spin{to{transform:rotate(360deg)}}
+body.track .card{animation:track-rise 400ms cubic-bezier(.22,1,.36,1) backwards}
+body.track .card:nth-of-type(2){animation-delay:40ms}
+body.track .card:nth-of-type(3){animation-delay:80ms}
+
+body.track .brand{font-size:17px;font-weight:500;letter-spacing:0;gap:8px;color:#1f1b16}
+body.track .brand-mark{width:28px;height:28px;border-radius:0;background:transparent;box-shadow:none;color:#1f1b16}
+body.track .brand-mark svg{width:28px;height:28px}
+body.track .brand .ai{color:#5e554a}
+body.track .icon-button{
+  position:relative;overflow:hidden;
+  width:44px;height:44px;border:1px solid rgba(31,27,22,.16);border-radius:999px;background:#ffffff;color:#5e554a;
+  transition:background-color 160ms cubic-bezier(.22,1,.36,1),color 160ms cubic-bezier(.22,1,.36,1),transform 160ms cubic-bezier(.22,1,.36,1);
+}
+body.track .icon-button:hover{background:#efe9df;color:#1f1b16}
+body.track .icon-button:active{transform:scale(.94)}
+body.track .icon-button svg{width:20px;height:20px}
+body.track .icon-button svg *{stroke-width:2}
+
+body.track .card{
+  background:#fdfbf7;border:1px solid rgba(31,27,22,.08);border-radius:16px;padding:20px;margin-bottom:16px;
+  box-shadow:0 1px 2px rgba(31,27,22,.05),0 16px 40px rgba(31,27,22,.06);
+}
+body.track .clinic{gap:16px}
+body.track .clinic-image{
+  width:56px;height:56px;flex:0 0 56px;border-radius:12px;background:#efe9df;color:#1f1b16;
+  border:1px solid rgba(31,27,22,.06);
+}
+body.track .clinic-image svg{width:26px;height:26px}
+body.track .clinic-name{font-size:17px;line-height:24px;font-weight:500;letter-spacing:0;margin:0;color:#1f1b16}
+body.track .clinic-sub,body.track .clinic-location{display:none}
+
+/* Token panel: the ticket moment, same as join. */
+body.track .token-panel{
+  text-align:center;padding:24px 20px 20px;margin-top:20px;border-radius:16px;
+  background:#1557db;border:1px solid transparent;
+  box-shadow:0 8px 20px rgba(21,87,219,.22);
+}
+body.track .small-label{display:none}
+body.track .token-number{
+  font-size:52px;line-height:1;font-weight:500;letter-spacing:0;
+  color:#ffffff;margin:0;font-variant-numeric:tabular-nums;
+}
+body.track .status-pill{
+  margin-top:16px;border-radius:6px;padding:6px 10px;
+  font-size:12px;font-weight:500;letter-spacing:0;
+  background:rgba(255,255,255,.16)!important;color:#ffffff!important;
+}
+body.track .status-pill .dot,body.track .live-indicator .dot{display:none}
+body.track .token-caption{font-size:13px;line-height:20px;color:rgba(255,255,255,.85);margin:12px 0 0}
+
+/* Stats: numbers only. */
+body.track .stats{gap:12px;margin-top:16px}
+body.track .stat{
+  text-align:left;padding:16px;border:1px solid rgba(31,27,22,.08);border-radius:12px;background:#ffffff;
+}
+body.track .stat-icon{display:none}
+body.track .stat-value{font-size:22px;line-height:1;font-weight:500;letter-spacing:0;color:#1f1b16;font-variant-numeric:tabular-nums;white-space:nowrap}
+body.track .stat-label{margin-top:8px;color:#5e554a;font-size:12px;line-height:16px}
+
+/* Progress */
+body.track .section-title{font-size:18px;line-height:24px;font-weight:500;letter-spacing:0;color:#1f1b16}
+body.track .section-meta{color:#6f6a5f;font-size:12px;font-variant-numeric:tabular-nums}
+body.track .progress-track:before{background:#e7e0d2}
+body.track .progress-track:after{background:#1557db;width:var(--fill,72%)}
+body.track .step{color:#6f6a5f;font-size:11px}
+body.track .step.done{color:#5e554a}
+body.track .step.done .step-circle{background:#1f1b16;color:#ffffff}
+body.track .step.current{color:#1f1b16;font-weight:500}
+body.track .step.current .step-circle{background:#1557db;color:#ffffff;box-shadow:none;border-color:#ffffff}
+body.track .info-box{
+  background:#f4f1ea;border:1px solid transparent;border-radius:12px;
+  color:#5e554a;font-size:12px;line-height:18px;
+}
+body.track .info-box svg{color:#6f6a5f}
+body.track .info-box strong{color:#1f1b16;font-weight:500}
+
+/* Live overview: numbers only, quiet tag. */
+body.track .live-heading{margin-bottom:16px}
+body.track .live-indicator{
+  background:#efe9df;color:#5e554a;border-radius:6px;padding:6px 10px;
+  font-size:12px;font-weight:500;letter-spacing:0;
+}
+body.track .live-grid{gap:12px}
+body.track .live-stat{
+  border:1px solid rgba(31,27,22,.08);border-radius:12px;background:#ffffff;padding:16px;
+}
+body.track .live-icon{display:none}
+body.track .live-value{font-size:28px;line-height:1;font-weight:500;letter-spacing:0;color:#1f1b16;font-variant-numeric:tabular-nums}
+body.track .live-label{margin-top:8px;font-size:12px;line-height:16px;color:#5e554a}
+
+/* Token list */
+body.track .token-row{
+  background:#ffffff;border:1px solid rgba(31,27,22,.08);border-radius:8px;
+  padding:10px 12px;font-size:12px;
+}
+body.track .token-row .id{font-weight:500;font-size:13px;color:#1f1b16;font-variant-numeric:tabular-nums}
+body.track .badge{
+  background:#efe9df;color:#5e554a;border-radius:6px;padding:4px 8px;
+  font-size:11px;font-weight:500;letter-spacing:0;
+}
+body.track .token-row .time{color:#6f6a5f;font-variant-numeric:tabular-nums}
+body.track .row-check{background:#1f1b16}
+body.track .token-row.mine{background:#efe9df;border-color:transparent}
+body.track .token-row.mine .id,body.track .token-row.mine .time{color:#1f1b16}
+body.track .token-row.mine .badge{background:#ffffff;color:#1f1b16}
+body.track .row-wait{border-color:rgba(31,27,22,.35)}
+
+/* Refresh */
+body.track .refresh-button{
+  position:relative;overflow:hidden;
+  width:100%;height:48px;min-height:48px;border:1px solid rgba(31,27,22,.16);border-radius:var(--radius-control);
+  background:#ffffff;color:#1f1b16;font-size:15px;font-weight:500;
+  display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+  box-shadow:0 1px 2px rgba(31,27,22,.06);
+  transition:background-color 160ms cubic-bezier(.22,1,.36,1),border-color 160ms cubic-bezier(.22,1,.36,1),transform 160ms cubic-bezier(.22,1,.36,1),box-shadow 160ms cubic-bezier(.22,1,.36,1);
+}
+body.track .refresh-button:hover{background:#efe9df;border-color:rgba(31,27,22,.28);transform:translateY(-1px);box-shadow:0 4px 12px rgba(31,27,22,.10)}
+body.track .refresh-button:active{transform:translateY(0) scale(.98);background:#e7e0d2}
+body.track .refresh-button:focus-visible{outline:2px solid #1557db;outline-offset:2px}
+body.track .refresh-button:disabled{opacity:.65;box-shadow:none;cursor:wait}
+body.track .refresh-button:disabled::after{content:"";width:16px;height:16px;flex:0 0 auto;border-radius:50%;border:2px solid rgba(31,27,22,.25);border-top-color:#1f1b16;border-right-color:rgba(31,27,22,.55);animation:btn-spin 700ms linear infinite}
+body.track .refresh-button svg{width:18px;height:18px}
+body.track .ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.16;transform:scale(0);pointer-events:none;animation:btn-ripple 550ms cubic-bezier(.22,1,.36,1) forwards}
+body.track .updated{display:none}
+body.track .demo-note{display:none}
+
+@media (prefers-reduced-motion:reduce){
+  body.track .card{animation:none}
+  body.track .icon-button,body.track .refresh-button{transition:none}
+  body.track .refresh-button:hover{transform:none}
+  body.track .icon-button:active,body.track .refresh-button:active{transform:none}
+  body.track .ripple{display:none}
+  body.track .refresh-button:disabled::after{animation:none}
+}
+@media (max-width:360px){
+  body.track .card{padding:16px}
+  body.track .token-number{font-size:44px}
+}

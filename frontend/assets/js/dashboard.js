@@ -138,14 +138,14 @@
   // ---------- status + tokens render ----------
   function renderStatus(st) {
     const s = st.session;
-    $('sessionPill').textContent = `Session #${s.id} · ${s.status}${s.virtual_queue_enabled ? ' · virtual ON' : ''} · ${st.tokens_issued}/${st.token_capacity} tokens`;
+    $('sessionPill').textContent = `Session #${s.id}, ${s.status}${s.virtual_queue_enabled ? ', virtual on' : ''}, ${st.tokens_issued}/${st.token_capacity} tokens`;
     $('peopleMetric').textContent = s.physical_people_remaining;
     $('peopleFoot').textContent =
       `Vision estimate ${s.people_count ?? '—'} (reviewable) · capacity ${st.token_capacity} · ${st.tokens_remaining} left`;
     $('waitingMetric').textContent = st.waiting_virtual_count;
-    $('waitMetric').textContent = st.estimated_wait_minutes == null ? '—' : `~${st.estimated_wait_minutes} min`;
+    $('waitMetric').textContent = st.estimated_wait_minutes == null ? '' : `~${st.estimated_wait_minutes} min`;
     $('lastAnalyzed').textContent = fmtWhen(s.updated_at);
-    $('latestCount').textContent = s.people_count ?? '—';
+    $('latestCount').textContent = s.people_count ?? '';
     $('analysisStatus').textContent = s.people_count == null
       ? 'Upload a video to start analysis.'
       : `Vision estimate ${s.people_count} (approx). Confirm the count on the Upload page.`;
@@ -178,7 +178,7 @@
     }
     // Prefill owner-review inputs with current authoritative values.
     if (document.activeElement !== $('correctedCount') && $('correctedCount').value === '') {
-      $('correctedCount').placeholder = `Vision estimate: ${s.people_count ?? '—'}`;
+      $('correctedCount').placeholder = `Vision estimate: ${s.people_count ?? ''}`;
     }
     $('avgServiceInput').placeholder = String(s.average_service_minutes);
   }
@@ -190,7 +190,7 @@
     // Flow preview: now-serving = first called else first waiting; then next waiting.
     const active = list.filter((t) => t.status === 'waiting' || t.status === 'called');
     if (active.length === 0) {
-      $('flowTrack').innerHTML = '<div class="flow-token current"><strong>—</strong><small>No active token</small></div><span class="flow-arrow">›</span><div class="flow-token"><strong>—</strong><small>Waiting for data</small></div><span class="flow-arrow">›</span><div class="flow-token"><strong>—</strong><small>Waiting for data</small></div><span class="flow-arrow">›</span><div class="flow-more"><strong>···</strong><small>and more</small></div>';
+      $('flowTrack').innerHTML = '<div class="flow-token current"><strong></strong><small>No active token</small></div><span class="flow-arrow">›</span><div class="flow-token"><strong></strong><small>Waiting for data</small></div><span class="flow-arrow">›</span><div class="flow-token"><strong></strong><small>Waiting for data</small></div><span class="flow-arrow">›</span><div class="flow-more"><strong>+</strong><small>and more</small></div>';
       return;
     }
     const now = active.find((t) => t.status === 'called') || active[0];
@@ -200,7 +200,7 @@
     rest.forEach((t) => {
       html += `<span class="flow-arrow">›</span><div class="flow-token"><strong>#${t.token_number}</strong><small>${t.status}</small></div>`;
     });
-    html += `<span class="flow-arrow">›</span><div class="flow-more"><strong>${more > 0 ? `+${more}` : '···'}</strong><small>${more > 0 ? 'more waiting' : 'and more'}</small></div>`;
+    if (more > 0) html += `<span class="flow-arrow">›</span><div class="flow-more"><strong>+${more}</strong></div>`;
     $('flowTrack').innerHTML = html;
   }
 
@@ -242,9 +242,9 @@
   const videoIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg>';
 
   function resetUploadResults() {
-    $('uploadPeople').textContent = '—';
-    $('uploadWait').textContent = '—';
-    $('uploadLength').textContent = '—';
+    $('uploadPeople').textContent = '';
+    $('uploadWait').textContent = '';
+    $('uploadLength').textContent = '';
     $('uploadAnalysisBadge').textContent = 'NOT ANALYZED';
     $('analysisNotes').innerHTML = '<li>Upload an image or recorded video to begin.</li><li>Both are analyzed by the backend (YOLO person detection).</li>';
   }
@@ -256,7 +256,8 @@
     $('fileInput').value = '';
     $('previewFile').classList.remove('show');
     $('previewFile').textContent = '';
-    $('previewArea').innerHTML = '<div class="preview-empty">Your selected queue image or video will appear here.</div>';
+    $('previewArea').innerHTML = '<div class="preview-empty">Your selected queue image or video will appear here</div>';
+    $('changeFileBtn').style.display = 'none';
     resetUploadResults();
   }
 
@@ -267,7 +268,7 @@
     $('fileInput').accept = mode === 'image' ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/webm,video/quicktime';
     $('dropIcon').innerHTML = mode === 'image' ? imageIcon : videoIcon;
     $('dropTitle').textContent = mode === 'image' ? 'Drag & drop an image here' : 'Drag & drop a recorded video here';
-    $('fileHelp').textContent = mode === 'image' ? 'Supports JPG, PNG, WEBP · Max 10 MB' : 'Supports MP4, WEBM, MOV · Max 50 MB';
+    $('fileHelp').textContent = mode === 'image' ? 'Supports JPG, PNG, WEBP, max 10 MB' : 'Supports MP4, WEBM, MOV, max 50 MB';
     $('dropzone').setAttribute('aria-label', mode === 'image' ? 'Select queue image' : 'Select recorded video');
     clearFile();
   }
@@ -287,9 +288,10 @@
       ? `<img class="preview-image" src="${objectUrl}" alt="Selected queue image">`
       : `<video class="preview-image" src="${objectUrl}" controls preload="metadata"></video>`;
     $('previewArea').innerHTML = media;
-    $('previewFile').textContent = `Selected: ${f.name} · ${(f.size / 1048576).toFixed(2)} MB`;
+    $('previewFile').textContent = `Selected: ${f.name}, ${(f.size / 1048576).toFixed(2)} MB`;
     $('previewFile').classList.add('show');
-    toast('File selected. Click Analyze Queue to continue.', 'info');
+    $('changeFileBtn').style.display = '';
+    toast('File selected, click Analyze queue to continue', 'info');
   }
 
   $('imageMode').addEventListener('click', () => setMode('image'));
@@ -501,14 +503,34 @@
       const shop = me.data.shop_name || 'Owner';
       $('ownerName').textContent = shop;
       $('ownerAvatar').textContent = shop.trim().charAt(0).toUpperCase() || 'O';
-      $('welcomeTitle').textContent = `Welcome back, ${shop}`;
+      $('welcomeTitle').textContent = 'Dashboard';
     }
     $('backendNotice').textContent =
-      'Connected mode: image + video analysis, counts, waits, activation and tokens all use the FastAPI backend. Estimates stay approximate.';
+      'Connected mode: image + video analysis, counts, waits, activation and tokens all use the FastAPI backend. Estimates stay approximate';
     setQueueActive(false);
     await bootSession();
     // D3: keep owner numbers fresh while the page is open (quiet: no
     // offline toast storms if the backend goes away mid-shift).
     if (sessionId) setInterval(() => { refreshAll(true); }, 15000);
   })();
+
+  // Button ripple: a soft circle expanding from the pointer on press
+  // (Fluent/Material style feedback), removed after the animation.
+  document.querySelectorAll('.primary,.outline,.danger,.copy-btn,.seg-btn').forEach((btn) => {
+    btn.addEventListener('pointerdown', (e) => {
+      if (btn.disabled) return;
+      const rect = btn.getBoundingClientRect();
+      const d = Math.max(rect.width, rect.height) * 1.1;
+      const x = e.clientX ? e.clientX - rect.left : rect.width / 2;
+      const y = e.clientY ? e.clientY - rect.top : rect.height / 2;
+      const rip = document.createElement('span');
+      rip.className = 'ripple';
+      rip.style.width = `${d}px`;
+      rip.style.height = `${d}px`;
+      rip.style.left = `${x - d / 2}px`;
+      rip.style.top = `${y - d / 2}px`;
+      btn.appendChild(rip);
+      setTimeout(() => rip.remove(), 600);
+    });
+  });
 })();

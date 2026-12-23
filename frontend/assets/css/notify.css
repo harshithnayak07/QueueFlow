@@ -1,0 +1,40 @@
+/* QueueFlow toasts — refined override layer (all pages).
+   Loaded after main.css, before page styles. Pattern adapted from
+   21st Toast (cnippet-dev): plain status icon, title plus muted text,
+   soft layered shadow, no side accent bar. Behaviour lives in notify.js
+   (dedupe, hover pause, durations) and is unchanged. */
+.notify{
+  background:rgba(255,255,255,.97);
+  border:1px solid rgba(31,27,22,.10);
+  border-left:1px solid rgba(31,27,22,.10);
+  border-radius:12px;
+  padding:12px;
+  box-shadow:0 1px 2px rgba(16,24,40,.06),0 12px 32px rgba(16,24,40,.12);
+  animation:notify-in 300ms cubic-bezier(.22,1,.36,1);
+}
+.notify-error{border-color:rgba(180,35,24,.28)}
+.notify-icon{width:20px;height:20px;margin-top:1px;background:transparent}
+.notify-icon svg{width:20px;height:20px}
+.notify-title{font-size:13px;font-weight:600;color:#1f1b16}
+.notify-text{font-size:13px;line-height:20px;color:#5e554a}
+.notify-close{
+  width:28px;height:28px;border-radius:8px;color:#6f6a5f;
+  transition:background-color 160ms cubic-bezier(.22,1,.36,1),color 160ms cubic-bezier(.22,1,.36,1),transform 160ms cubic-bezier(.22,1,.36,1);
+}
+.notify-close:hover{background:rgba(31,27,22,.06);color:#1f1b16}
+.notify-close:active{transform:scale(.94)}
+.notify-close:focus-visible{outline:2px solid #1557db;outline-offset:1px}
+.notify-close svg{width:14px;height:14px}
+
+/* Loading spinner: tapered arc (bright head, fading tail). */
+.notify-spinner{
+  width:18px;height:18px;border-radius:50%;
+  border:2px solid rgba(21,87,219,.18);
+  border-top-color:#1557db;
+  border-right-color:rgba(21,87,219,.55);
+  animation:notify-spin 700ms linear infinite;
+}
+@media (prefers-reduced-motion:reduce){
+  .notify{animation:none}
+  .notify-spinner{animation:none}
+}

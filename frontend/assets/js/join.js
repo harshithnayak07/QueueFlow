@@ -48,8 +48,13 @@ function fmtWholeMinutes(m) {
   return `${n} minute${n === 1 ? '' : 's'}`;
 }
 
+const mobileCount = document.getElementById('mobileCount');
 mobileInput.addEventListener('input', () => {
   mobileInput.value = mobileInput.value.replace(/\D/g, '').slice(0, 10);
+  if (mobileCount) {
+    mobileCount.textContent = `${mobileInput.value.length}/10`;
+    mobileCount.classList.toggle('complete', mobileInput.value.length === 10);
+  }
 });
 
 function showTokenCard() {
@@ -69,7 +74,7 @@ function renderTracking(t, name) {
   const validityTitle = document.getElementById('validityTitle');
   if (validityTitle && t.validity_minutes) {
     validityTitle.textContent =
-      `Token validity: ${t.validity_minutes} minutes after you're called.`;
+      `Token validity: ${t.validity_minutes} minutes after you're called`;
   }
   const badge = document.getElementById('statusBadge');
   badge.textContent = t.status.charAt(0).toUpperCase() + t.status.slice(1);
@@ -87,7 +92,7 @@ function renderTracking(t, name) {
   if (t.status === 'called' && !alertedCalled) {
     alertedCalled = true;
     popup('Your token was called — please return to the counter now.', 'warning');
-    try { document.title = '🔔 Your turn! — QueueFlow AI'; } catch (_) { /* noop */ }
+    try { document.title = 'Your turn QueueFlow AI'; } catch (_) { /* noop */ }
   } else if (t.status === 'waiting' && t.people_ahead <= 2) {
     popup(`Almost there — only ${t.people_ahead === 0 ? 'no one' : t.people_ahead + ' ahead of you'}. Stay nearby.`, 'info');
   }
@@ -243,3 +248,23 @@ document.getElementById('trackButton').addEventListener('click', () => {
     if (ok) startPolling(saved.tracking_id, name);
   });
 })();
+
+// Button ripple: a soft circle expanding from the pointer on press,
+// removed after the animation. Decorative only.
+document.querySelectorAll('.primary,.outline-btn').forEach((btn) => {
+  btn.addEventListener('pointerdown', (e) => {
+    if (btn.disabled) return;
+    const rect = btn.getBoundingClientRect();
+    const d = Math.max(rect.width, rect.height) * 1.1;
+    const x = e.clientX ? e.clientX - rect.left : rect.width / 2;
+    const y = e.clientY ? e.clientY - rect.top : rect.height / 2;
+    const rip = document.createElement('span');
+    rip.className = 'ripple';
+    rip.style.width = `${d}px`;
+    rip.style.height = `${d}px`;
+    rip.style.left = `${x - d / 2}px`;
+    rip.style.top = `${y - d / 2}px`;
+    btn.appendChild(rip);
+    setTimeout(() => rip.remove(), 600);
+  });
+});

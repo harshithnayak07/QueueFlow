@@ -149,14 +149,16 @@ function renderGoogleButton() {
   try {
     google.accounts.id.renderButton(slot, {
       theme: 'outline', size: 'large', shape: 'rectangular',
-      text: 'continue_with', width: Math.min(slot.clientWidth || 300, 400),
+      text: 'continue_with', width: slot.clientWidth || 400,
     });
   } catch (_) { googleFallback(); }
 }
 
 function googleFallback() {
   const slot = document.getElementById('gSignInBtn');
-  if (slot && !slot.children.length) {
+  if (slot && !slot.querySelector('iframe')) {
+    const custom = slot.parentElement && slot.parentElement.querySelector('.google-custom');
+    if (custom) custom.remove();
     slot.innerHTML = '<p class="google-unavailable">Google sign-in needs internet. Email signup works without it.</p>';
   }
 }
@@ -208,3 +210,24 @@ async function onGoogleCredential(response) {
 }
 
 /* Google sign-in runs through the GIS-rendered button above (FedCM-safe). */
+
+// Button ripple: a soft circle expanding from the pointer on press,
+// removed after the animation. Decorative only.
+document.querySelectorAll('.submit,.toggle').forEach((btn) => {
+  btn.addEventListener('pointerdown', (e) => {
+    if (btn.disabled) return;
+    const rect = btn.getBoundingClientRect();
+    const d = Math.max(rect.width, rect.height) * 1.1;
+    const x = e.clientX ? e.clientX - rect.left : rect.width / 2;
+    const y = e.clientY ? e.clientY - rect.top : rect.height / 2;
+    const rip = document.createElement('span');
+    rip.className = 'ripple';
+    rip.style.width = `${d}px`;
+    rip.style.height = `${d}px`;
+    rip.style.left = `${x - d / 2}px`;
+    rip.style.top = `${y - d / 2}px`;
+    btn.appendChild(rip);
+    setTimeout(() => rip.remove(), 600);
+  });
+});
+
